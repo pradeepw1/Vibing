@@ -1,0 +1,445 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>World wine map</title>
+<meta name="claude:search" content="An interactive world map of wine styles sorted by taste: dry to sweet, bitter, tart, tannic, bold and fruity. Filter the map, compare wines on radar charts, find a wine with sliders, and explore a flavor wheel and a sortable table. A wine atlas and wine taste guide.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:opsz,wght@6..96,500;6..96,700&family=Figtree:wght@400;500;600;700&display=swap">
+<style>
+/* A wine atlas: mauve paper, aubergine ink, claret accent, and one color ramp for each taste. */
+:root {
+  --bg: #f5f2f7; --card: #ffffff; --ink: #24152b; --ink-2: #5d4e65; --ink-3: #7d6e84; --line: #e5dde9;
+  --accent: #8e1b4f; --accent-ink: #ffffff;
+  --sea: #eeeaf3; --land: #ded6e3; --land-wine: #c9bbd1; --border-land: #f8f6fa;
+  --l0: .73; --l1: .36; --c: .12;              /* taste ramps: lightness at 0 and at 10 */
+  --on-a: #24152b; --on-b: #24152b; --on-c: #ffffff; /* text on a ramp color, low to high */
+  --fam-red: #a5215a; --fam-white: #c98500; --fam-other: #2a6fdb;
+  --s1: #257de0; --s2: #f47230; --s3: #00b894;
+  --w1: #257de0; --w2: #f47230; --w3: #00b894; --w4: #f2a600; --w5: #ee7fac; --w6: #008a17; --w7: #6a4ce2; --w8: #ec4647;
+  --font-display: "Bodoni Moda", "Bodoni 72", Didot, Georgia, serif;
+  --font-body: Figtree, system-ui, -apple-system, "Segoe UI", sans-serif;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #140f19; --card: #1f1826; --ink: #f3ecf5; --ink-2: #c0b2c6; --ink-3: #9a8aa1; --line: #382d41;
+    --accent: #f08ab3; --accent-ink: #2a0a17;
+    --sea: #17111d; --land: #30263a; --land-wine: #48395a; --border-land: #17111d;
+    --l0: .52; --l1: .88; --c: .11;
+    --on-a: #ffffff; --on-b: #1a0e1f; --on-c: #1a0e1f;
+    --fam-red: #d9538c; --fam-white: #b8861c; --fam-other: #3f86e8;
+    --s1: #338ced; --s2: #e76624; --s3: #00a888;
+    --w1: #338ced; --w2: #e76624; --w3: #00a888; --w4: #d28e05; --w5: #e24d8b; --w6: #0aac23; --w7: #9887ef; --w8: #eb6263;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #140f19; --card: #1f1826; --ink: #f3ecf5; --ink-2: #c0b2c6; --ink-3: #9a8aa1; --line: #382d41;
+  --accent: #f08ab3; --accent-ink: #2a0a17;
+  --sea: #17111d; --land: #30263a; --land-wine: #48395a; --border-land: #17111d;
+  --l0: .52; --l1: .88; --c: .11;
+  --on-a: #ffffff; --on-b: #1a0e1f; --on-c: #1a0e1f;
+  --fam-red: #d9538c; --fam-white: #b8861c; --fam-other: #3f86e8;
+  --s1: #338ced; --s2: #e76624; --s3: #00a888;
+  --w1: #338ced; --w2: #e76624; --w3: #00a888; --w4: #d28e05; --w5: #e24d8b; --w6: #0aac23; --w7: #9887ef; --w8: #eb6263;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html { scroll-behavior: smooth; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 400 15px/1.5 var(--font-body); }
+h1, h2 { font-family: var(--font-display); font-weight: 500; line-height: 1.1; margin: 0; text-wrap: balance; }
+h1 { font-size: clamp(38px, 7vw, 68px); letter-spacing: -.01em; margin-bottom: 12px; }
+h2 { font-size: clamp(24px, 3vw, 32px); }
+h3 { font-size: 15px; font-weight: 700; margin: 0 0 8px; }
+p { margin: 0; }
+button, input, select { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.wrap { max-width: 1280px; margin: 0 auto; padding-inline: clamp(16px, 3vw, 32px); }
+
+.masthead { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 8px 32px; padding-top: 28px; padding-bottom: 18px; }
+.masthead p { color: var(--ink-2); max-width: 62ch; }
+.masthead .stats { font-weight: 600; color: var(--ink); font-variant-numeric: tabular-nums; }
+
+.tastebar { position: sticky; top: 0; z-index: 20; background: color-mix(in srgb, var(--bg) 94%, transparent); backdrop-filter: blur(8px); border-block: 1px solid var(--line); }
+.tastebar-in { display: flex; align-items: center; gap: 12px; padding-block: 9px; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; flex: 1; min-width: 0; }
+.chip { display: inline-flex; align-items: center; gap: 7px; white-space: nowrap; padding: 5px 13px; border: 1px solid var(--line); border-radius: 999px; background: var(--card); font-weight: 500; font-size: 14px; }
+.chip[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.chip .sw { width: 10px; height: 10px; border-radius: 50%; }
+.tally { display: flex; align-items: center; gap: 10px; white-space: nowrap; font-size: 13px; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.link { border: 0; background: none; padding: 4px; color: var(--accent); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+
+.filters, .controls { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px; }
+.controls label { min-width: 0; max-width: 100%; }
+.controls select { min-width: 0; }
+.filters { padding-block: 14px; }
+label { display: inline-flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 600; color: var(--ink-2); }
+select, input[type="search"] { border: 1px solid var(--line); border-radius: 8px; background: var(--card); color: var(--ink); padding: 6px 10px; font-weight: 500; max-width: 100%; }
+.search { flex: 1; min-width: 220px; }
+.search input { width: 100%; max-width: 360px; }
+.pill-x { border: 1px solid var(--accent); background: var(--card); color: var(--accent); border-radius: 999px; padding: 5px 12px; font-weight: 600; font-size: 14px; }
+
+main { display: flex; flex-direction: column; gap: 18px; padding-bottom: 40px; }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: clamp(14px, 2.2vw, 24px); min-width: 0; }
+.lead { color: var(--ink-2); max-width: 68ch; margin: 6px 0 14px; }
+.split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 28px; align-items: start; }
+
+/* color ramps: set --h (hue) and --t (0 to 1) on the element */
+.ramp { fill: oklch(calc(var(--l0) + (var(--l1) - var(--l0)) * var(--t)) var(--c) var(--h)); }
+.ramp-bg { background: oklch(calc(var(--l0) + (var(--l1) - var(--l0)) * var(--t)) var(--c) var(--h)); }
+.ramp-bar { display: block; height: 9px; border-radius: 5px; background: linear-gradient(90deg, oklch(var(--l0) var(--c) var(--h)), oklch(calc((var(--l0) + var(--l1)) / 2) var(--c) var(--h)), oklch(var(--l1) var(--c) var(--h))); }
+.ink-a { --on: var(--on-a); } .ink-b { --on: var(--on-b); } .ink-c { --on: var(--on-c); }
+
+/* map */
+.map-grid { display: grid; grid-template-columns: minmax(0, 1fr) 350px; gap: 18px; align-items: start; }
+.mapcard { display: flex; flex-direction: column; gap: 12px; }
+.maptools { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
+.seg { display: inline-flex; border: 1px solid var(--line); border-radius: 9px; padding: 2px; gap: 2px; }
+.seg button { border: 0; background: none; border-radius: 7px; padding: 4px 12px; font-weight: 600; font-size: 14px; color: var(--ink-2); }
+.seg button[aria-pressed="true"] { background: var(--ink); color: var(--card); }
+.mapwrap { position: relative; aspect-ratio: 16 / 10; background: var(--sea); border-radius: 12px; overflow: hidden; }
+#world { display: block; width: 100%; height: 100%; cursor: grab; user-select: none; -webkit-user-select: none; }
+#world:active { cursor: grabbing; }
+.land { fill: var(--land); stroke: var(--border-land); stroke-width: .7px; vector-effect: non-scaling-stroke; }
+.land.has-wine { fill: var(--land-wine); cursor: pointer; }
+.land.has-wine:hover { stroke: var(--ink); stroke-width: 1.2px; }
+.land.has-wine.ramp { fill: oklch(calc(var(--l0) + (var(--l1) - var(--l0)) * var(--t)) var(--c) var(--h)); }
+.land.picked { stroke: var(--ink); stroke-width: 2px; }
+.mark { cursor: pointer; }
+.mark .hit { fill: transparent; }
+.mark .dot { stroke: var(--card); stroke-width: 2px; }
+.mark .halo { fill: none; stroke: var(--ink); stroke-width: 2.5px; }
+.mark .num { font: 700 11px var(--font-body); text-anchor: middle; fill: var(--on); pointer-events: none; }
+.mark:focus-visible { outline: none; }
+.mark:focus-visible .dot, .mark:hover .dot { stroke: var(--ink); }
+.mark:focus-visible .dot { stroke: var(--accent); stroke-width: 4px; }
+svg:focus:not(:focus-visible), svg :focus:not(:focus-visible) { outline: none; }
+.leader { stroke: var(--ink-3); stroke-width: 1px; vector-effect: non-scaling-stroke; }
+.anchor { fill: var(--ink-2); }
+.zoom { position: absolute; top: 10px; right: 10px; display: flex; flex-direction: column; gap: 4px; }
+.zoom button { width: 34px; height: 34px; border: 1px solid var(--line); border-radius: 8px; background: var(--card); font-size: 20px; line-height: 1; }
+.legend { display: flex; align-items: center; gap: 8px; flex: 1; justify-content: center; min-width: 220px; font-size: 12px; color: var(--ink-2); }
+.legend .ramp-bar { flex: 0 1 130px; min-width: 60px; }
+.hint { position: absolute; inset: auto 0 45% 0; margin: 0 auto; width: max-content; max-width: 90%; padding: 8px 14px; border-radius: 999px; background: var(--ink); color: var(--card); font-size: 13px; pointer-events: none; }
+.regions { display: flex; flex-wrap: wrap; gap: 6px; }
+.regions button, .tag { border: 1px solid var(--line); background: var(--card); border-radius: 8px; padding: 4px 10px; font-size: 13px; font-weight: 500; }
+.regions button:hover, .tag:hover { border-color: var(--accent); }
+
+/* detail panel */
+.detail { display: flex; flex-direction: column; gap: 12px; }
+.detail .where { font-size: 13px; font-weight: 600; color: var(--ink-3); margin-bottom: -8px; }
+.detail h2 { font-size: 29px; }
+.detail .about { color: var(--ink-2); }
+.pills { display: flex; flex-wrap: wrap; gap: 6px; }
+.pill { border: 1px solid var(--line); border-radius: 999px; padding: 2px 11px; font-size: 13px; font-weight: 600; }
+.pill.ramp-bg { border-color: transparent; color: var(--on); }
+.meter { position: relative; padding-top: 8px; }
+.meter .steps { display: grid; grid-template-columns: repeat(5, 1fr); gap: 2px; }
+.meter .steps span { height: 10px; border-radius: 3px; }
+.meter .pin { position: absolute; top: 0; width: 0; height: 0; margin-left: -7px; border-inline: 7px solid transparent; border-top: 10px solid var(--ink); }
+.meter .words { display: grid; grid-template-columns: repeat(5, 1fr); font-size: 11px; color: var(--ink-3); text-align: center; margin-top: 3px; }
+.meter .words span.on { color: var(--ink); font-weight: 700; }
+.small { font-size: 13px; color: var(--ink-2); }
+.facts { display: grid; grid-template-columns: max-content 1fr; gap: 6px 14px; margin: 0; font-size: 14px; }
+.facts dt { font-weight: 700; }
+.facts dd { margin: 0; color: var(--ink-2); }
+.tags { display: flex; flex-wrap: wrap; gap: 5px; }
+.actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.btn { border: 1px solid var(--accent); border-radius: 9px; padding: 6px 14px; font-weight: 600; background: var(--accent); color: var(--accent-ink); }
+.btn.ghost { background: none; color: var(--accent); }
+
+/* charts */
+.chart svg { display: block; width: 100%; height: auto; overflow: visible; }
+.chart text, .radar text { font-family: var(--font-body); fill: var(--ink-2); font-size: 12px; }
+.radar { display: block; width: 100%; height: auto; margin: 0 auto; overflow: visible; }
+.radar .grid { fill: none; stroke: var(--line); stroke-width: 1; }
+.radar .shape { fill: var(--series); fill-opacity: .12; stroke: var(--series); stroke-width: 2; stroke-linejoin: round; }
+.radar .vertex { fill: var(--series); stroke: var(--card); stroke-width: 1.5; }
+.radar .axis { font-weight: 600; }
+.radar .val { fill: var(--ink); font-weight: 700; }
+.gridline { stroke: var(--line); stroke-width: 1; }
+.band { fill: var(--sea); }
+.band.alt { fill: color-mix(in srgb, var(--sea) 45%, var(--card)); }
+.chart text.strong { fill: var(--ink); font-weight: 700; font-size: 13px; }
+.chart text.quiet { fill: var(--ink-3); font-size: 11px; }
+.chart text.label { fill: var(--ink); font-weight: 600; paint-order: stroke; stroke: var(--card); stroke-width: 3px; stroke-linejoin: round; }
+.point { fill: var(--fam); stroke: var(--card); stroke-width: 1.5; cursor: pointer; }
+.point.on, .point:hover, .point:focus-visible { stroke: var(--ink); stroke-width: 2.5; outline: none; }
+.key { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 13px; color: var(--ink-2); }
+.key span { display: inline-flex; align-items: center; gap: 6px; }
+.key i { width: 11px; height: 11px; border-radius: 50%; flex: none; }
+.key i.line { width: 18px; height: 3px; border-radius: 2px; }
+
+/* finder */
+.slider { display: grid; grid-template-columns: 96px minmax(0, 1fr) 84px; align-items: center; gap: 12px; padding: 6px 0; }
+.slider input[type="range"] { width: 100%; accent-color: var(--accent); }
+.slider input[type="checkbox"] { width: 17px; height: 17px; accent-color: var(--accent); }
+.slider label { color: var(--ink); }
+.slider output { font-size: 13px; color: var(--ink-2); text-align: right; }
+.slider.off input[type="range"], .slider.off output { opacity: .4; }
+.matches { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.matches button { display: grid; grid-template-columns: minmax(0, 1fr) 52px; gap: 3px 12px; width: 100%; text-align: left; padding: 9px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--card); }
+.matches button:hover { border-color: var(--accent); }
+.matches strong { display: block; }
+.matches small { color: var(--ink-3); font-size: 12px; }
+.matches .pct { grid-row: span 2; align-self: center; text-align: right; font-weight: 700; font-variant-numeric: tabular-nums; }
+.track { display: block; height: 6px; border-radius: 3px; background: var(--sea); overflow: hidden; }
+.track i { display: block; height: 100%; background: var(--accent); border-radius: 0 3px 3px 0; }
+
+/* tables */
+.tablewrap { overflow: auto; max-width: 100%; }
+.tablewrap.tall { max-height: 560px; border: 1px solid var(--line); border-radius: 10px; }
+table { width: 100%; border-collapse: separate; border-spacing: 2px; font-size: 13px; font-variant-numeric: tabular-nums; }
+th, td { padding: 6px 8px; text-align: center; white-space: nowrap; }
+thead th { background: var(--card); font-weight: 700; vertical-align: bottom; }
+.tall thead th { position: sticky; top: 0; z-index: 2; }
+thead button { border: 0; background: none; padding: 2px; font-weight: 700; }
+tbody th { text-align: left; font-weight: 600; background: var(--card); }
+.tall tbody th { position: sticky; left: 0; z-index: 1; }
+.tall tbody th button { border: 0; background: none; padding: 0; text-align: left; font-weight: 600; white-space: normal; min-width: 150px; }
+.tall tbody th small { display: block; font-weight: 400; color: var(--ink-3); }
+td.heat { border-radius: 4px; color: var(--on); min-width: 46px; }
+tbody tr.is-selected th { box-shadow: inset 3px 0 0 var(--accent); }
+.compare th, .compare td { border-bottom: 1px solid var(--line); white-space: normal; }
+.compare tbody th { color: var(--ink-2); }
+
+/* countries */
+.bars { display: flex; flex-direction: column; gap: 3px; }
+.barrow { display: grid; grid-template-columns: 106px minmax(0, 1fr) 46px; align-items: center; gap: 8px; border: 0; background: none; padding: 2px 4px; border-radius: 6px; text-align: left; font-size: 13px; width: 100%; }
+.barrow:hover { background: var(--sea); }
+.barrow[aria-pressed="true"] { background: var(--sea); font-weight: 700; }
+.barrow .bar { display: flex; gap: 2px; height: 13px; }
+.barrow .bar i { display: block; height: 100%; }
+.barrow .bar i:last-child { border-radius: 0 4px 4px 0; }
+.barrow .num { text-align: right; font-variant-numeric: tabular-nums; color: var(--ink-2); }
+#sweetKey { margin-bottom: 8px; }
+
+/* types */
+.types { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 10px; }
+.typecard { border: 1px solid var(--line); border-radius: 12px; background: var(--card); padding: 12px 8px; text-align: center; display: flex; flex-direction: column; gap: 4px; }
+.typecard:hover { border-color: var(--accent); }
+.typecard[aria-pressed="true"] { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+.typecard strong { font-size: 16px; }
+.typecard small { color: var(--ink-3); font-size: 12px; }
+
+/* flavor wheel */
+.wheel-grid { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 24px; align-items: start; }
+.petal { cursor: pointer; stroke: var(--card); stroke-width: 1; }
+.petal:hover, .petal:focus-visible { stroke: var(--ink); stroke-width: 2; outline: none; }
+.petal.fade { opacity: .35; }
+.chart text.note { font-size: 11px; cursor: pointer; }
+.chart text.note.on { fill: var(--ink); font-weight: 700; }
+.chart text.ring { fill: #fff; font-weight: 700; font-size: 10.5px; paint-order: stroke; stroke: rgba(0,0,0,.45); stroke-width: 2.5px; pointer-events: none; }
+.chart text.core { font-family: var(--font-display); font-size: 22px; fill: var(--ink); }
+.family { margin-bottom: 12px; }
+.family h3 { display: flex; align-items: center; gap: 7px; font-size: 13px; margin-bottom: 5px; }
+.family h3 i { width: 11px; height: 11px; border-radius: 3px; }
+.tag[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: var(--card); }
+.tag b { font-weight: 700; margin-left: 4px; opacity: .65; }
+.found { border-top: 1px solid var(--line); padding-top: 12px; }
+
+/* guide */
+.guide-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 18px; margin: 14px 0 22px; }
+.guide-grid p { color: var(--ink-2); }
+.fizz { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 2px; list-style: none; margin: 0 0 8px; padding: 0; }
+.fizz li { font-size: 12px; text-align: center; }
+.fizz li i { display: block; height: 10px; border-radius: 3px; margin-bottom: 5px; }
+.fizz li b { display: block; }
+.fizz li span { color: var(--ink-3); }
+.empty { color: var(--ink-2); padding: 18px 0; }
+footer { color: var(--ink-3); font-size: 13px; max-width: 75ch; }
+
+#tip { position: fixed; z-index: 50; max-width: 260px; padding: 8px 11px; border-radius: 9px; background: var(--ink); color: var(--card); font-size: 12.5px; line-height: 1.4; pointer-events: none; box-shadow: 0 6px 20px rgba(0,0,0,.25); }
+#tip strong { display: block; font-size: 13.5px; }
+#tip span { display: block; }
+
+@media (max-width: 1040px) {
+  .map-grid { grid-template-columns: minmax(0, 1fr); }
+  .wheel-grid { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 760px) {
+  .masthead { padding-top: 16px; padding-bottom: 12px; }
+  h1 { font-size: 36px; margin-bottom: 6px; }
+  .masthead p { font-size: 14px; line-height: 1.45; }
+  .masthead .stats { display: none; }
+  .filters { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; padding-top: 10px; }
+  .filters label { min-width: 0; flex-direction: column; align-items: stretch; gap: 2px; font-size: 13px; }
+  .filters select, .filters input { width: 100%; min-width: 0; max-width: none; padding-block: 4px; }
+  .filters .search { grid-column: 1 / -1; }
+  .maptools label, .seg button { font-size: 13px; }
+  .seg button { padding-inline: 9px; }
+  .types { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); }
+  .typecard { padding-inline: 3px; }
+  .compare { font-size: 12px; }
+  .compare th, .compare td { padding: 5px 3px; }
+  .tall tbody th button { min-width: 108px; }
+  .split { grid-template-columns: minmax(0, 1fr); }
+  .chips { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; padding-block: 2px; }
+  .tally #count { display: none; }
+  .mapwrap { aspect-ratio: 5 / 4; }
+  select, input[type="search"] { font-size: 16px; }
+  .legend { order: 3; flex-basis: 100%; justify-content: flex-start; }
+  .legend .ramp-bar { flex-basis: 200px; }
+  .fizz { grid-template-columns: repeat(4, minmax(0, 1fr)); row-gap: 12px; }
+  .slider { grid-template-columns: 90px minmax(0, 1fr) 68px; gap: 8px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+}
+</style>
+</head>
+<body>
+
+<header class="wrap masthead">
+  <div>
+    <h1>World wine map</h1>
+    <p>Find wines by how they taste, from bone dry to syrupy sweet and from bitter to fruity, and see where each one comes from.</p>
+  </div>
+  <p class="stats" id="stats"></p>
+</header>
+
+<div class="tastebar">
+  <div class="wrap tastebar-in">
+    <div class="chips" id="chips" role="group" aria-label="Filter by taste"></div>
+    <div class="tally"><span id="count" aria-live="polite"></span><button type="button" class="link" id="reset">Reset</button></div>
+  </div>
+</div>
+
+<main class="wrap">
+  <div class="filters" style="padding-bottom:0">
+    <label for="typeSel">Type <select id="typeSel"></select></label>
+    <label for="countrySel">Country <select id="countrySel"></select></label>
+    <label for="search" class="search">Search <input id="search" type="search" placeholder="Grape, region, flavor or food" autocomplete="off"></label>
+    <button type="button" class="pill-x" id="noteChip" hidden></button>
+  </div>
+
+  <section class="map-grid" id="mapSection" aria-label="Wine map">
+    <div class="card mapcard">
+      <div class="maptools">
+        <label for="colorBy">Color by <select id="colorBy"></select></label>
+        <div class="legend" id="legend"></div>
+        <div class="seg" role="group" aria-label="What the map shows">
+          <button type="button" data-view="dots">Wines</button>
+          <button type="button" data-view="countries">Countries</button>
+        </div>
+      </div>
+      <div class="mapwrap">
+        <svg id="world" tabindex="0" role="group" aria-label="World map of wines. Arrow keys move, plus and minus zoom."></svg>
+        <div class="zoom">
+          <button type="button" id="zin" aria-label="Zoom in">+</button>
+          <button type="button" id="zout" aria-label="Zoom out">&minus;</button>
+        </div>
+        <div class="hint" id="hint" hidden>Hold Ctrl (or &#8984;) and scroll to zoom</div>
+      </div>
+      <div class="regions" id="regions" role="group" aria-label="Jump to a part of the world"></div>
+      <p class="small">A number in a circle means several wines sit close together. Select it to zoom in.</p>
+    </div>
+    <aside class="card detail" id="detail" aria-label="Selected wine"></aside>
+  </section>
+
+  <section class="card" aria-labelledby="h-spec">
+    <h2 id="h-spec">From dry to sweet</h2>
+    <p class="lead">Each dot is a wine, placed by how much sugar is left in it. The scale is stretched at the dry end, where most wines sit.</p>
+    <div class="key" id="famKey1"></div>
+    <div id="spectrum" class="chart"></div>
+  </section>
+
+  <section class="card" aria-labelledby="h-scatter">
+    <h2 id="h-scatter">Taste map</h2>
+    <p class="lead">Pick any two tastes and see where every wine lands.</p>
+    <div class="controls">
+      <label for="xSel">Across <select id="xSel"></select></label>
+      <label for="ySel">Up <select id="ySel"></select></label>
+      <div class="key" id="famKey2"></div>
+    </div>
+    <div id="scatter" class="chart"></div>
+  </section>
+
+  <section class="card" aria-labelledby="h-find">
+    <h2 id="h-find">Find your wine</h2>
+    <p class="lead">Set the tastes you care about and untick the ones you don't. The five closest wines update as you go.</p>
+    <div class="split">
+      <div id="sliders"></div>
+      <ol id="matches" class="matches" aria-live="polite"></ol>
+    </div>
+  </section>
+
+  <section class="card" aria-labelledby="h-comp">
+    <h2 id="h-comp">Compare wines</h2>
+    <p class="lead">Put up to three wines on one chart.</p>
+    <div class="controls" id="compareSels"></div>
+    <div class="split">
+      <div id="compareRadar" class="chart"></div>
+      <div class="tablewrap" id="compareTable"></div>
+    </div>
+  </section>
+
+  <section class="card" aria-labelledby="h-country">
+    <h2 id="h-country">Country by country</h2>
+    <p class="lead">Select a country to show only its wines. The averages follow "Color by" on the map.</p>
+    <div class="split">
+      <div><h3 id="avgName">Average</h3><div id="avgBars" class="bars"></div></div>
+      <div><h3>Dry and sweet wines in each country</h3><div class="key" id="sweetKey"></div><div id="mixBars" class="bars"></div></div>
+    </div>
+  </section>
+
+  <section class="card" aria-labelledby="h-types">
+    <h2 id="h-types">Wine types at a glance</h2>
+    <p class="lead">The average shape of each type. Select one to filter the page.</p>
+    <div id="types" class="types"></div>
+  </section>
+
+  <section class="card" aria-labelledby="h-wheel">
+    <h2 id="h-wheel">Flavor wheel</h2>
+    <p class="lead">Longer bars mean more wines have that flavor. Select one to see which.</p>
+    <div class="wheel-grid">
+      <div id="wheel" class="chart"></div>
+      <div id="flavorList"></div>
+    </div>
+  </section>
+
+  <section class="card" aria-labelledby="h-table">
+    <h2 id="h-table">Every wine, side by side</h2>
+    <p class="lead">Scores run from 0 to 10, and a stronger color means more. Select a column name to sort.</p>
+    <div class="tablewrap tall" id="tableWrap"></div>
+  </section>
+
+  <section class="card" aria-labelledby="h-guide">
+    <h2 id="h-guide">Taste words, in plain English</h2>
+    <div class="guide-grid">
+      <article><h3>Dry and sweet</h3><p>Sweetness is the sugar left after the yeast has done its work. A dry wine has almost none. A wine can smell very fruity and still be dry.</p></article>
+      <article><h3>Tannin and bitter</h3><p>Tannin is the drying, furry feeling you get from strong black tea. Bitter is a taste, like dark chocolate. Tannic wines often taste a bit bitter too.</p></article>
+      <article><h3>Tart</h3><p>Acidity makes your mouth water, like a squeeze of lemon. It also makes a sweet wine taste less sweet than it is.</p></article>
+      <article><h3>Body</h3><p>Body is how heavy the wine feels. Think of skim milk, then whole milk, then cream. More alcohol and sugar usually mean more body.</p></article>
+    </div>
+    <h3>Reading a sparkling wine label</h3>
+    <ol class="fizz">
+      <li><i class="ramp-bg" style="--h:65;--t:0"></i><b>Brut Nature</b><span>0 to 3 g/L</span></li>
+      <li><i class="ramp-bg" style="--h:65;--t:.12"></i><b>Extra Brut</b><span>0 to 6 g/L</span></li>
+      <li><i class="ramp-bg" style="--h:65;--t:.25"></i><b>Brut</b><span>0 to 12 g/L</span></li>
+      <li><i class="ramp-bg" style="--h:65;--t:.4"></i><b>Extra Dry</b><span>12 to 17 g/L</span></li>
+      <li><i class="ramp-bg" style="--h:65;--t:.58"></i><b>Sec (Dry)</b><span>17 to 32 g/L</span></li>
+      <li><i class="ramp-bg" style="--h:65;--t:.78"></i><b>Demi-Sec</b><span>32 to 50 g/L</span></li>
+      <li><i class="ramp-bg" style="--h:65;--t:1"></i><b>Doux</b><span>over 50 g/L</span></li>
+    </ol>
+    <p class="small">Watch out: "Extra Dry" is sweeter than "Brut".</p>
+  </section>
+
+  <footer>
+    <p>Scores and figures are typical for each style, not measured from one bottle, so real wines will differ by producer and year. Country outlines come from Natural Earth (public domain).</p>
+  </footer>
+</main>
+
+<div id="tip" role="tooltip" hidden></div>
+
+<script src="map-data.js"></script>
+<script src="wines.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
